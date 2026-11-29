@@ -53,16 +53,20 @@ def main() -> int:
     ]
 
     for run in range(max(args.passes, 1)):
-        result = subprocess.run(
-            command,
-            cwd=tex_path.parent,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
+        try:
+            result = subprocess.run(
+                command,
+                cwd=tex_path.parent,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+        except OSError as exc:
+            print(f"ERROR: could not start {engine}: {exc}", file=sys.stderr)
+            return 3
         if result.returncode != 0:
             print(f"ERROR: {engine} failed on pass {run + 1}.", file=sys.stderr)
             tail = "\n".join((result.stdout or "").splitlines()[-40:])

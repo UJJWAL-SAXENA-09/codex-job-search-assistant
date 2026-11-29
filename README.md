@@ -240,6 +240,7 @@ Do not commit CVs, diplomas, passports, references, private notes, generated app
 ## Troubleshooting
 
 - Missing LaTeX: `.tex` files can still be generated; PDFs cannot be claimed ready.
+- A detected LaTeX engine cannot start: the compiler reports `ERROR: could not start` and exits nonzero. Check that the executable is usable in the current environment before retrying.
 - Missing `pdftotext`: ATS extraction is skipped and reported.
 - Poppler launch errors or timeouts: the ATS check reports an error and exits nonzero. Check the executable installation before retrying extraction.
 - Missing Bun: portal CLIs are skipped; pasted postings and web search remain available.
