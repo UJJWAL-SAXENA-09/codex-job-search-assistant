@@ -21,9 +21,10 @@ SECTION_HEADINGS = [
 ]
 
 
-def extract_text(pdf_path: Path) -> tuple[int, str, str]:
+def extract_text(pdf_path: Path) -> tuple[int | None, str, str]:
+    """Return an extraction status, using None only for a missing executable."""
     if not shutil.which("pdftotext"):
-        return 3, "", "pdftotext is not installed; install Poppler to run ATS extraction."
+        return None, "", "pdftotext is not installed; install Poppler to run ATS extraction."
     try:
         result = subprocess.run(
             ["pdftotext", "-layout", str(pdf_path), "-"],
@@ -65,7 +66,7 @@ def main() -> int:
         return 2
 
     code, text, error = extract_text(pdf_path)
-    if code == 3:
+    if code is None:
         print(f"SKIP: {error}")
         return 0
     if code != 0:
