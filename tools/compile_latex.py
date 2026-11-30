@@ -24,8 +24,10 @@ def main() -> int:
     parser.add_argument("input", help="Path to the .tex file")
     parser.add_argument("-o", "--output-dir", help="Directory for generated PDF and build files")
     parser.add_argument("--engine", choices=["lualatex", "xelatex"], help="Preferred LaTeX engine")
-    parser.add_argument("--passes", type=int, default=1, help="Number of compile passes, default 1")
+    parser.add_argument("--passes", type=int, default=1, help="Positive number of compile passes, default 1")
     args = parser.parse_args()
+    if args.passes < 1:
+        parser.error("--passes must be a positive integer")
 
     tex_path = Path(args.input).resolve()
     if not tex_path.is_file():
@@ -52,7 +54,7 @@ def main() -> int:
         str(tex_path),
     ]
 
-    for run in range(max(args.passes, 1)):
+    for run in range(args.passes):
         try:
             result = subprocess.run(
                 command,

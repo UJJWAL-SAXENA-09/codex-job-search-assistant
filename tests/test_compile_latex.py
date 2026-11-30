@@ -59,5 +59,27 @@ class CompilerLaunchTests(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
 
 
+class CompilePassTests(unittest.TestCase):
+    def test_nonpositive_pass_counts_are_rejected_before_engine_detection(self):
+        for passes in ("0", "-1"):
+            with self.subTest(passes=passes), patch.object(
+                sys, "argv", ["compile_latex.py", "example.tex", "--passes", passes]
+            ), patch.object(compile_latex, "choose_engine") as choose, redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as raised:
+                    compile_latex.main()
+                self.assertEqual(raised.exception.code, 2)
+                choose.assert_not_called()
+
+    def test_cli_reports_invalid_pass_counts_as_argument_errors(self):
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "compile_latex.py"), "example.tex", "--passes", "0"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--passes must be a positive integer", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
