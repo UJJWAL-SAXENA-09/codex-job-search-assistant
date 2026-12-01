@@ -81,5 +81,45 @@ class CompilePassTests(unittest.TestCase):
         self.assertIn("--passes must be a positive integer", result.stderr)
 
 
+class OutputDirectoryTests(unittest.TestCase):
+    def test_output_paths_blocked_by_a_file_are_reported_before_launch(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            tex = root / "example.tex"
+            tex.write_text("\\documentclass{article}\n", encoding="utf-8")
+            occupied = root / "occupied"
+            occupied.write_text("keep this file", encoding="utf-8")
+            for output in (occupied, occupied / "child"):
+                with self.subTest(output=output):
+                    stderr = io.StringIO()
+                    with patch.object(sys, "argv", ["compile_latex.py", str(tex), "-o", str(output)]), patch.object(
+                        compile_latex, "choose_engine", return_value="lualatex"
+                    ), patch.object(compile_latex.subprocess, "run") as launch, redirect_stderr(stderr):
+                        code = compile_latex.main()
+                    self.assertEqual(code, 2)
+                    self.assertIn("could not create output directory", stderr.getvalue())
+                    launch.assert_not_called()
+            self.assertEqual(occupied.read_text(encoding="utf-8"), "keep this file")
+
+    @unittest.skipIf(os.name == "nt", "POSIX executable fixture")
+    def test_cli_reports_an_occupied_output_path_without_a_traceback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            tex = root / "example.tex"
+            tex.write_text("\\documentclass{article}\n", encoding="utf-8")
+            output = root / "occupied"
+            output.write_text("keep this file", encoding="utf-8")
+            engine = root / "lualatex"
+            engine.write_text("invalid executable format\n", encoding="utf-8")
+            engine.chmod(0o755)
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "compile_latex.py"), str(tex), "-o", str(output)],
+                env={**os.environ, "PATH": folder}, capture_output=True, text=True, check=False,
+            )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("could not create output directory", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

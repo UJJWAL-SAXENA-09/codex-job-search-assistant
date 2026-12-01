@@ -44,7 +44,11 @@ def main() -> int:
         return 3
 
     output_dir = Path(args.output_dir).resolve() if args.output_dir else tex_path.parent
-    output_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        output_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        print(f"ERROR: could not create output directory {output_dir}: {exc}", file=sys.stderr)
+        return 2
 
     command = [
         engine,
