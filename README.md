@@ -221,6 +221,15 @@ python tools/compile_latex.py cover_letters/example_cover_letter.tex --engine xe
 python tools/ats_check.py cv/main_example.pdf
 ```
 
+To keep a CV's build files with one application, choose a separate output directory:
+
+```bash
+python tools/compile_latex.py cv/main_example.tex --engine lualatex --passes 2 --output-dir documents/applications/example
+python tools/ats_check.py documents/applications/example/main_example.pdf
+```
+
+`--passes` must be a positive integer. `--output-dir` is created when needed and must name a directory, not an existing file. Compilation requires a usable LaTeX engine; the ATS check requires Poppler. Keep generated files in the ignored application directory.
+
 ## Privacy and Security
 
 Private folders and generated outputs are ignored by git:
