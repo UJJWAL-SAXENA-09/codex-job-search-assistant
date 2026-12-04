@@ -1,6 +1,9 @@
 """Regression checks for interpreter and executable readiness probes."""
 
 import importlib.util
+import os
+import shutil
+import tempfile
 from pathlib import Path
 import subprocess
 import sys
@@ -88,6 +91,51 @@ class ExecutableChecks(unittest.TestCase):
             found, _ = setup_check.command_version("pdftotext")
         self.assertFalse(found)
         self.assertEqual(probe.call_count, 1)
+
+
+class JsonReadChecks(unittest.TestCase):
+    def test_valid_and_missing_json_keep_their_results(self):
+        with tempfile.TemporaryDirectory() as folder:
+            state = Path(folder) / "state.json"
+            self.assertEqual(setup_check.check_json(state), (False, "missing"))
+            state.write_text("{}", encoding="utf-8")
+            self.assertEqual(setup_check.check_json(state), (True, "valid JSON"))
+
+    def test_invalid_utf8_is_reported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            state = Path(folder) / "state.json"
+            state.write_bytes(b"\xff")
+            ok, detail = setup_check.check_json(state)
+        self.assertFalse(ok)
+        self.assertIn("invalid UTF-8", detail)
+
+    def test_a_directory_in_place_of_json_is_reported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            ok, detail = setup_check.check_json(Path(folder))
+        self.assertFalse(ok)
+        self.assertIn("could not read JSON", detail)
+
+    def test_cli_reports_bad_state_without_a_traceback(self):
+        for kind in ("invalid-encoding", "directory"):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / "tools").mkdir()
+                runner = root / "tools" / "setup_check.py"
+                shutil.copyfile(setup_check.__file__, runner)
+                (root / "job_scraper").mkdir()
+                state = root / "job_scraper" / "seen_jobs.json"
+                if kind == "directory":
+                    state.mkdir()
+                else:
+                    state.write_bytes(b"\xff")
+                result = subprocess.run(
+                    [sys.executable, str(runner)], env={**os.environ, "PATH": ""},
+                    capture_output=True, text=True, check=False, timeout=20,
+                )
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("FAIL job_scraper/seen_jobs.json", result.stdout)
+                self.assertIn("NOT READY", result.stdout)
+                self.assertNotIn("Traceback", result.stderr)
 
 
 if __name__ == "__main__":

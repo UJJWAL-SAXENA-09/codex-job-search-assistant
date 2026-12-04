@@ -254,6 +254,7 @@ Do not commit CVs, diplomas, passports, references, private notes, generated app
 - Poppler launch errors or timeouts: the ATS check reports an error and exits nonzero. Check the executable installation before retrying extraction.
 - Missing Bun: portal CLIs are skipped; pasted postings and web search remain available.
 - Dead job URL: paste the full job description into Codex.
+- A setup check reports invalid or unreadable `job_scraper/seen_jobs.json`: confirm it is a UTF-8 JSON file and that the current user can read it. The check reports the problem and marks the workspace not ready.
 - Missing salary data: salary benchmarking is optional and skipped.
 
 See [SETUP.md](SETUP.md) for Windows, macOS, Linux, and Windows LTSC setup notes.

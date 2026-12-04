@@ -90,6 +90,10 @@ def check_json(path: Path) -> tuple[bool, str]:
         return False, "missing"
     except json.JSONDecodeError as exc:
         return False, f"invalid JSON: {exc.msg}"
+    except UnicodeDecodeError:
+        return False, "invalid UTF-8 JSON"
+    except OSError as exc:
+        return False, f"could not read JSON: {exc.strerror or exc}"
 
 
 def main() -> int:
