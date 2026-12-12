@@ -221,6 +221,8 @@ python tools/compile_latex.py cover_letters/example_cover_letter.tex --engine xe
 python tools/ats_check.py cv/main_example.pdf
 ```
 
+Read the ATS command’s output along with its exit code. `OK:` means text extraction and the basic checks passed. `SKIP:` means `pdftotext` is missing and no ATS validation ran, even though the command exits with code 0. Install Poppler and rerun a skipped check before treating the PDF as verified. Warnings and extraction errors return a nonzero exit code.
+
 To keep a CV's build files with one application, choose a separate output directory:
 
 ```bash
